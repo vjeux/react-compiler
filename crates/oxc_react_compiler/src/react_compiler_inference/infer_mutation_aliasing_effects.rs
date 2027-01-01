@@ -2401,6 +2401,14 @@ fn compute_signature_for_instruction<'a>(
             });
         }
         InstructionValue::Destructure { lvalue: dl, value: dest_value, .. } => {
+            if matches!(dl.pattern, Pattern::Array(_)) {
+                // Unlike the TS implementation, an array pattern mutates the iterator it takes its
+                // values from, like a spread does.
+                let ty = &env.types[env.identifiers[dest_value.identifier].type_];
+                if let Some(mutate_iter) = conditionally_mutate_iterator(dest_value, ty) {
+                    effects.push(mutate_iter);
+                }
+            }
             for pat_item in each_pattern_items(&dl.pattern) {
                 match pat_item {
                     PatternItem::Place(place) => {
